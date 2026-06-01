@@ -1,0 +1,35 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: smallpang
+  datasource:
+    url: jdbc:h2:mem:smallpang;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.ximalaya.smallpang: INFO
+
+rate-limit:
+  endpoints:
+    - endpoint: "GET /api/products"
+      limit: 10
+    - endpoint: "GET /api/products/{id}"
+      limit: 20
+    - endpoint: "POST /api/cart/items"
+      limit: 5

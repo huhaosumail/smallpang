@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>SmallPang 限流演示</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 1.4rem; }
+    p { color: #555; line-height: 1.6; }
+    button { padding: 10px 20px; font-size: 1rem; cursor: pointer; }
+    #results { margin-top: 20px; }
+    .row { padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-family: monospace; }
+    .ok { background: #e6f4ea; color: #1e7e34; }
+    .limited { background: #fde8e8; color: #c0392b; font-weight: bold; }
+    .summary { margin-top: 16px; padding: 12px; background: #f5f5f5; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>SmallPang API 限流演示</h1>
+  <p>
+    限流规则：<code>GET /api/products</code> 每秒最多 <strong>10</strong> 次请求。
+    单次打开 API 页面不会触发限流，需要<strong>1 秒内连续发起多次请求</strong>才会看到 429。
+  </p>
+  <button id="run">连续发起 15 次请求</button>
+  <div id="results"></div>
+  <div id="summary" class="summary" style="display:none"></div>
+
+  <script>
+    document.getElementById('run').addEventListener('click', async () => {
+      const results = document.getElementById('results');
+      const summary = document.getElementById('summary');
+      results.innerHTML = '';
+      summary.style.display = 'none';
+
+      let ok = 0, limited = 0;
+      const promises = Array.from({ length: 15 }, (_, i) =>
+        fetch('/api/products').then(async (res) => {
+          const body = await res.json();
+          const cls = res.status === 429 ? 'limited' : 'ok';
+          if (res.status === 429) limited++; else ok++;
+          const div = document.createElement('div');
+          div.className = 'row ' + cls;
+          div.textContent = `请求 ${i + 1}: HTTP ${res.status}` +
+            (res.status === 429 ? ` — ${body.message}` : '');
+          results.appendChild(div);
+          return res.status;
+        })
+      );
+      await Promise.all(promises);
+      summary.style.display = 'block';
+      summary.innerHTML = `完成：${ok} 次成功 (200)，${limited} 次被限流 (429)` +
+        (limited > 0 ? ' ✅ 限流生效' : ' ⚠️ 未触发限流，请重试');
+    });
+  </script>
+</body>
+</html>
